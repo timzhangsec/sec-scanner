@@ -52,9 +52,9 @@ Dated tags (`:YYYY-MM-DD`, `:trivy-YYYY-MM-DD`, ...) keep a specific day.
 
 | Database | Built or downloaded (UTC) |
 |---|---|
-| govulncheck | 2026-12-31T17:42:34Z |
+| govulncheck | 2026-12-31T18:06:05Z |
 | grype | 2026-12-31T06:20:45Z |
-| osv | 2026-12-31T17:42:41Z |
+| osv | 2026-12-31T18:06:10Z |
 | trivy-java | 2026-12-31T01:04:18Z |
 | trivy | 2026-12-31T07:08:14Z |
 <!-- VERSION_TABLE_END -->
