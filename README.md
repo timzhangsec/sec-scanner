@@ -13,15 +13,12 @@ cannot reach a registry.
 
 ## Why
 
-- **No database downloads at scan time.** Each scanner has its own vulnerability database. Here they
-  are all in the image, so there is nothing to download per job or to update per tool on runners.
-  The image is about 2.2 GB to download and changes daily, so this pays off most when runners cache
-  it or pull from a local mirror.
-- **Scanners find different things.** Their findings are merged into one list that shows which tools
-  reported each one.
-- **One package list.** Trivy, Grype and OSV-Scanner read the SBOM that Syft writes instead of each
-  unpacking the target. A package Syft misses is missed by all three. For image archives, the layers
-  are unpacked once more for Gitleaks and govulncheck.
+- **No database downloads in CI.** The databases ship in the image, rebuilt daily. Set
+  `SECSCAN_STALE_DB=fail` to fail jobs on old ones.
+- **Fewer false negatives.** Several scanners cross-check each other.
+- **Less repeated work.** Trivy, Grype and OSV-Scanner share one SBOM.
+- **One image** instead of a set of tools to maintain.
+- **Works air-gapped.**
 
 ## How it works
 
