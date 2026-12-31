@@ -145,7 +145,12 @@ run_grype() {
 }
 
 run_osv() {
-  local args=(scan source --offline --verbosity error -L "$SBOM" --format json --output-file "$OUT/osv.json") f rc=0
+  # osv-scanner fails the whole run on a package it has no offline database for (FR-IMG-03).
+  local covered=$WORK/sbom.cdx.json f rc=0
+  jq --argjson have "$OSV_PURL_TYPES" '.components |= [.[]?
+    | select((.purl // "") as $p | any($have[]; . as $t | $p | startswith("pkg:\($t)/")))]' \
+    "$SBOM" >"$covered" || return 1
+  local args=(scan source --offline --verbosity error -L "$covered" --format json --output-file "$OUT/osv.json")
   f=$(ignore_file osv-scanner.toml) && args+=("--config=$f")
   (cd "$WORK" && osv-scanner "${args[@]}") || rc=$?
   # 1: vulnerabilities found. 128: the SBOM has no packages.

@@ -22,7 +22,11 @@ case $name in
     body syft '{"components":[]}' >"$out" ;;
   trivy) body trivy '{"Results":[]}' >"$(value_after --output "$@")" ;;
   grype) body grype '{"matches":[]}' >"$(value_after --file "$@")" ;;
-  osv-scanner) body osv-scanner '{"results":[]}' >"$(value_after --output-file "$@")" ;;
+  osv-scanner)
+    input=$(value_after -L "$@")
+    cp "$input" "$STUB/osv.input"
+    grep -q 'pkg:apk/' "$input" && exit 127 # like the real tool: no offline database is fatal
+    body osv-scanner '{"results":[]}' >"$(value_after --output-file "$@")" ;;
   govulncheck) body govulncheck '{"config":{}}' ;;
   gitleaks)
     body "gitleaks" '[]' >"$(value_after --report-path "$@")"
@@ -195,6 +199,8 @@ run 2 "unrecognized file is a usage error" scan "$tmp/target.bin" --output-dir "
 reset; echo '{"components":[{"purl":"pkg:apk/alpine/musl@1"},{"purl":"pkg:npm/lodash@4"}]}' >"$STUB/syft.json"
 scan 0 "uncovered ecosystem is not an error"
 summary '.not_covered_by_osv == ["apk"]' "ecosystems without an OSV database are listed"
+if grep -q 'pkg:npm/lodash' "$STUB/osv.input"; then ok "covered packages still reach osv"; else bad "covered packages still reach osv"; fi
+if grep -q 'pkg:apk/' "$tmp/out/sbom.cdx.json"; then ok "saved SBOM keeps every package"; else bad "saved SBOM keeps every package"; fi
 
 run 0 "sbom writes the default file" sbom "$tmp/target"
 [[ -f $tmp/cwd/sbom.cdx.json ]] && ok "default name is sbom.cdx.json" || bad "default name is sbom.cdx.json"

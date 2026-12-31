@@ -12,7 +12,7 @@ platform=()
 [[ -n ${PLATFORM:-} ]] && platform=(--platform "$PLATFORM")
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"; docker image rm -f sec-scanner-fixture >/dev/null 2>&1' EXIT
+trap 'rm -rf "$tmp"; docker image rm -f sec-scanner-fixture sec-scanner-os-fixture >/dev/null 2>&1' EXIT
 fail=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; [[ -s $tmp/log ]] && tail -30 "$tmp/log" | sed 's/^/     /'; }
@@ -146,6 +146,16 @@ if docker build -q ${PLATFORM:+--platform "$PLATFORM"} -t sec-scanner-fixture "$
   done
 else
   bad "build image fixture"
+fi
+
+# Nothing here has an OSV finding, which would otherwise hide an osv-scanner database error.
+echo "== OS-only image (FR-IMG-03)"
+mkdir "$tmp/os"
+if echo 'FROM alpine:3.20' | docker build -q ${PLATFORM:+--platform "$PLATFORM"} -t sec-scanner-os-fixture - >"$tmp/log" 2>&1 &&
+  docker save -o "$tmp/os/os.tar" sec-scanner-os-fixture >>"$tmp/log" 2>&1; then
+  expect_exit 0 "OS packages without an OSV database are not an error" all "$tmp/os" secscan scan os.tar
+else
+  bad "build OS fixture"
 fi
 
 [[ $fail == 0 ]] && echo "SMOKE PASSED" || echo "SMOKE FAILED"
