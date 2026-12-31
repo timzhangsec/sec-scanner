@@ -96,10 +96,14 @@ scan 0 "git directory exits 0"
 called 'gitleaks\|.*\|git .*--redact' "gitleaks git runs when .git exists"
 
 # ---- versions and progress ----
-reset
+reset # the stub database metadata is not in alphabetical order
 scan 0 "scan with version report"
 logged '^trivy: +9\.9\.9-trivy$' "tool versions are printed"
-logged '^  grype: [0-9]{4}-' "database times are printed"
+logged '^  grype: +[0-9]{4}-' "database times are printed"
+order=$(sed '/^secscan: /,$d' "$tmp/log" | sed -n 's/^ *\([a-z-]*\):.*/\1/p' | paste -sd' ' -)
+if [[ $order == 'gitleaks govulncheck grype osv-scanner syft trivy databases govulncheck grype osv trivy trivy-java' ]]; then
+  ok "versions and databases are listed alphabetically"
+else bad "versions and databases are listed alphabetically: $order"; fi
 if awk '/9\.9\.9-trivy/{v=NR} /running gitleaks/{g=NR} END{exit !(v && g && v<g)}' "$tmp/log"; then ok "versions come before scanning"; else bad "versions come before scanning"; fi
 logged 'secscan: running trivy' "progress names each scanner"
 summary '.tools.trivy == "9.9.9-trivy" and (.tools | length) == 6 and .databases.grype != null' "summary.json records versions and database times"
@@ -127,6 +131,11 @@ scan 0 "findings without --fail-on exit 0"
 reset; trivy_one CVE-2021-23337 UNKNOWN
 scan 0 "unknown severity does not breach" --fail-on LOW
 summary '.counts.UNKNOWN == 1' "unknown severity is reported"
+
+# More than Linux accepts as a single command line argument (128 KiB).
+reset; jq -nc '{Results:[{Vulnerabilities:[range(3000) | {VulnerabilityID:"CVE-2000-\(.)", PkgName:"p\(.)", InstalledVersion:"1", Severity:"HIGH"}]}]}' >"$STUB/trivy.json"
+scan 1 "thousands of findings are reported" --fail-on HIGH
+summary '.findings | length == 3000' "none of them is lost"
 
 # ---- merging ----
 reset; trivy_one CVE-2021-23337 MEDIUM

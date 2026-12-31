@@ -381,15 +381,17 @@ report() {
     jq -Rn '[inputs | capture("^(?<key>[^:]+): +(?<value>.*)$")] | from_entries')
   databases=$(jq -ce objects "$DB/metadata.json" 2>/dev/null) || databases='{}'
 
-  jq -n --arg target "$ROOT" --argjson scanners "$statuses" --argjson secrets "$secrets" \
+  # Findings go through stdin: a large repository exceeds the argument length limit.
+  jq --arg target "$ROOT" --argjson scanners "$statuses" --argjson secrets "$secrets" \
     --argjson tools "$tools" --argjson databases "$databases" \
-    --argjson findings "$findings" --argjson uncovered "$uncovered" --argjson ignores "$ignores" \
-    --arg stale "$stale" --argjson code "$code" '{
+    --argjson uncovered "$uncovered" --argjson ignores "$ignores" \
+    --arg stale "$stale" --argjson code "$code" '. as $findings | {
       target: $target, exit_code: $code, tools: $tools, databases: $databases,
       scanners: $scanners, secrets: $secrets,
       counts: (reduce $findings[] as $f ({CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0,UNKNOWN:0}; .[$f.severity] += 1)),
       stale_databases: ($stale | split("\n") | map(select(. != ""))),
-      ignore_files: $ignores, not_covered_by_osv: $uncovered, findings: $findings}' >"$OUT/summary.json"
+      ignore_files: $ignores, not_covered_by_osv: $uncovered, findings: $findings}' \
+    <<<"$findings" >"$OUT/summary.json"
 
   # The terminal already showed the versions; the saved report needs its own copy.
   echo "$versions" >"$OUT/summary.txt"
@@ -425,14 +427,15 @@ cmd_version() {
     out=$("$@" 2>/dev/null) && out=$(grep -m1 -iE 'version|^v?[0-9]|scanner:' <<<"$out") &&
       grep -oE 'v?[0-9]+\.[0-9]+[^[:space:]]*' <<<"$out" || echo unavailable
   }
-  echo "trivy:       $(line trivy --version)"
-  echo "grype:       $(line grype version)"
-  echo "syft:        $(line syft version)"
-  echo "osv-scanner: $(line osv-scanner --version)"
   echo "gitleaks:    $(line gitleaks version)"
   echo "govulncheck: $(line govulncheck -db "file://$DB/govuln" -version)"
+  echo "grype:       $(line grype version)"
+  echo "osv-scanner: $(line osv-scanner --version)"
+  echo "syft:        $(line syft version)"
+  echo "trivy:       $(line trivy --version)"
   echo "databases:"
-  jq -r 'to_entries[] | "  \(.key): \(.value)"' "$DB/metadata.json" 2>/dev/null || echo "  unavailable"
+  jq -r 'to_entries | sort_by(.key)[] | "  \((.key + ":           ")[0:12]) \(.value)"' \
+    "$DB/metadata.json" 2>/dev/null || echo "  unavailable"
 }
 
 case ${1:-} in
