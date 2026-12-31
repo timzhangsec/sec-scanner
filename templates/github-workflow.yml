@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - name: Scan
         run: |
-          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
+          docker run --rm --pull always --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
             "$SECSCAN_IMAGE" secscan scan . --fail-on HIGH
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -40,5 +40,5 @@ jobs:
           persist-credentials: false
       - name: Trivy
         run: |
-          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
+          docker run --rm --pull always --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
             ghcr.io/timzhangsec/sec-scanner:trivy trivy fs --scanners vuln --exit-code 1 --severity HIGH,CRITICAL .

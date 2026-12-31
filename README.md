@@ -4,9 +4,24 @@ Offline security scanner images with pre-baked vulnerability databases, rebuilt 
 Trivy, Grype, Syft, OSV-Scanner, govulncheck and Gitleaks.
 
 ```bash
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
+docker run --rm --pull always --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
   ghcr.io/timzhangsec/sec-scanner:latest secscan scan . --fail-on HIGH
 ```
+
+`--pull always` fetches the newest image, and with it the newest databases. Drop it on a host that
+cannot reach a registry.
+
+## Why
+
+- **No database downloads at scan time.** Each scanner has its own vulnerability database. Here they
+  are all in the image, so there is nothing to download per job or to update per tool on runners.
+  The image is about 2.2 GB to download and changes daily, so this pays off most when runners cache
+  it or pull from a local mirror.
+- **Scanners find different things.** Their findings are merged into one list that shows which tools
+  reported each one.
+- **One package list.** Trivy, Grype and OSV-Scanner read the SBOM that Syft writes instead of each
+  unpacking the target. A package Syft misses is missed by all three. For image archives, the layers
+  are unpacked once more for Gitleaks and govulncheck.
 
 ## How it works
 
@@ -195,7 +210,8 @@ and `DOCKERHUB_TOKEN` secrets.
 
 ```bash
 # 扫描当前目录，发现 HIGH 及以上漏洞或任何密钥时退出码为 1
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
+# --pull always 先拉取最新镜像（即最新漏洞库）；无法访问镜像仓库的主机请去掉
+docker run --rm --pull always --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
   ghcr.io/timzhangsec/sec-scanner:latest secscan scan . --fail-on HIGH
 ```
 
