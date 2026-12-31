@@ -1,0 +1,76 @@
+# sec-scanner for GitLab CI: one SBOM, then parallel offline scans.
+# Connected:  include: { remote: "https://raw.githubusercontent.com/timzhangsec/sec-scanner/main/templates/gitlab-ci.yml" }
+# Air-gapped: copy this file and use `include: local` or `include: project`,
+#             and point SECSCAN_IMAGE at your internal registry.
+
+variables:
+  SECSCAN_IMAGE: ghcr.io/timzhangsec/sec-scanner:latest
+  SECSCAN_FAIL_ON: HIGH # CRITICAL | HIGH | MEDIUM | LOW
+  SECSCAN_GOPROXY: "off" # connected runners may set https://proxy.golang.org
+
+.secscan:
+  image:
+    name: $SECSCAN_IMAGE
+  stage: test
+
+secscan-sbom:
+  extends: .secscan
+  script:
+    - secscan sbom . gl-sbom.cdx.json
+  artifacts:
+    paths: [gl-sbom.cdx.json]
+    reports:
+      cyclonedx: gl-sbom.cdx.json
+
+.secscan-from-sbom:
+  extends: .secscan
+  needs: [secscan-sbom]
+
+secscan-trivy:
+  extends: .secscan-from-sbom
+  script:
+    - |
+      case $SECSCAN_FAIL_ON in
+        CRITICAL) severity=CRITICAL ;;
+        HIGH) severity=CRITICAL,HIGH ;;
+        MEDIUM) severity=CRITICAL,HIGH,MEDIUM ;;
+        *) severity=CRITICAL,HIGH,MEDIUM,LOW ;;
+      esac
+    - trivy sbom --severity "$severity" --exit-code 1 gl-sbom.cdx.json
+
+# Grype exits 2 (not 1) when the threshold is breached.
+secscan-grype:
+  extends: .secscan-from-sbom
+  script:
+    - grype sbom:gl-sbom.cdx.json --fail-on "$(echo "$SECSCAN_FAIL_ON" | tr '[:upper:]' '[:lower:]')"
+
+# OSV-Scanner has no severity threshold: any finding is reported as a warning.
+secscan-osv:
+  extends: .secscan-from-sbom
+  script:
+    - osv-scanner scan source -L gl-sbom.cdx.json
+  allow_failure:
+    exit_codes: [1]
+
+secscan-secrets:
+  extends: .secscan
+  variables:
+    GIT_DEPTH: "0" # scan the whole history
+  script:
+    - secscan scan . --fail-on CRITICAL --skip trivy --skip grype --skip osv --skip govulncheck
+  artifacts:
+    when: always
+    paths: [secscan-report/summary.json]
+
+# Needs dependencies in vendor/ or a reachable SECSCAN_GOPROXY.
+secscan-govulncheck:
+  extends: .secscan
+  variables:
+    GOPROXY: $SECSCAN_GOPROXY
+  script:
+    - secscan scan . --fail-on "$SECSCAN_FAIL_ON" --skip gitleaks --skip trivy --skip grype --skip osv
+  rules:
+    - exists: ["**/go.mod"]
+  artifacts:
+    when: always
+    paths: [secscan-report/summary.json]

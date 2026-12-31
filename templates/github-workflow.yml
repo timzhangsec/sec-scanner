@@ -1,0 +1,44 @@
+# Copy to .github/workflows/security.yml
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  SECSCAN_IMAGE: ghcr.io/timzhangsec/sec-scanner:latest
+
+jobs:
+  # One command: secrets, SBOM and all vulnerability scanners.
+  secscan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history for secrets
+          persist-credentials: false
+      - name: Scan
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
+            "$SECSCAN_IMAGE" secscan scan . --fail-on HIGH
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: secscan-report
+          path: secscan-report/
+
+  # Or call a single tool.
+  trivy-only:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Trivy
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
+            ghcr.io/timzhangsec/sec-scanner:trivy trivy fs --scanners vuln --exit-code 1 --severity HIGH,CRITICAL .

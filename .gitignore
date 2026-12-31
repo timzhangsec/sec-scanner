@@ -1,0 +1,20 @@
+# Local vulnerability database caches (prevent committing huge DB files)
+.trivycache/
+.grypecache/
+vuln-db/
+*.db
+*.db.tar.gz
+
+# Local test scan outputs & SBOM artifacts
+secscan-report/
+*.cdx.json
+*.spdx.json
+*report*.json
+gl-sbom*.json
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

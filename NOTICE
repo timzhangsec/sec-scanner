@@ -1,0 +1,19 @@
+sec-scanner images redistribute third-party software and vulnerability data.
+Each remains under its own license and terms.
+
+Software
+  Trivy            Apache-2.0      https://github.com/aquasecurity/trivy
+  Grype            Apache-2.0      https://github.com/anchore/grype
+  Syft             Apache-2.0      https://github.com/anchore/syft
+  OSV-Scanner      Apache-2.0      https://github.com/google/osv-scanner
+  Gitleaks         MIT             https://github.com/gitleaks/gitleaks
+  govulncheck      BSD-3-Clause    https://go.googlesource.com/vuln
+  Go toolchain     BSD-3-Clause    https://go.dev
+  Alpine packages  various         https://alpinelinux.org
+
+Vulnerability data (aggregated from upstream advisory sources, each with its own terms)
+  Trivy DB and Trivy Java DB       https://github.com/aquasecurity/trivy-db
+                                   https://github.com/aquasecurity/trivy-java-db
+  Grype DB                         https://github.com/anchore/grype-db
+  OSV database                     https://google.github.io/osv.dev/data/
+  Go vulnerability database        https://go.dev/doc/security/vuln/database
