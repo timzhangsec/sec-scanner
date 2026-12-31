@@ -124,6 +124,7 @@ Bash wrapper `/usr/local/bin/secscan` in the `all` image.
 - **FR-CLI-02** `secscan sbom <target> [output]`: write a CycloneDX JSON SBOM with `syft`. Default output is `sbom.cdx.json`. The output name must be `bom.json` or end in `.cdx.json` so that OSV-Scanner recognizes it.
 - **FR-CLI-03** `secscan scan <target> [--fail-on CRITICAL|HIGH|MEDIUM|LOW] [--output-dir DIR] [--skip SCANNER]...`: `<target>` is a directory, a `docker save` archive, or an OCI archive. Default output directory is `./secscan-report/`.
 - **FR-CLI-04** `--skip` accepts `gitleaks`, `trivy`, `grype`, `osv`, or `govulncheck` and may be repeated. A skipped scanner is marked `SKIPPED` in the summary and does not cause exit `2`. Skipping every scanner is a usage error.
+- **FR-CLI-05** `secscan scan` prints the tool versions and database timestamps before scanning, then one progress line per step, on stderr. `summary.json` and `summary.txt` record the same versions and timestamps.
 
 ### 4.2 Scan Steps
 

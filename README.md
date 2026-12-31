@@ -68,6 +68,8 @@ secscan scan <dir|image.tar> [--fail-on CRITICAL|HIGH|MEDIUM|LOW] [--output-dir 
 ```
 
 `SCANNER` is `gitleaks`, `trivy`, `grype`, `osv` or `govulncheck`. Reports go to `./secscan-report/`.
+A scan starts by printing the tool versions and database timestamps, then one progress line per step.
+`summary.json` and `summary.txt` record the same versions.
 
 | Exit | Meaning |
 |---|---|

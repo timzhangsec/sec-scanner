@@ -72,6 +72,7 @@ expect_output "$EXPECT_GITLEAKS" "gitleaks finds the planted secret" all "$tmp/s
 expect_exit 1 "scan breaches --fail-on HIGH" all "$tmp/src" secscan scan . --fail-on HIGH
 summary "$tmp/src" '.scanners | all(. == "OK")' "all five scanners completed"
 summary "$tmp/src" '.secrets == 1' "one secret"
+summary "$tmp/src" '(.tools | length) == 6 and all(.tools[]; test("^v?[0-9]+[.][0-9]+")) and (.databases | length) >= 5' "report records tool versions and database times"
 for t in trivy grype osv govulncheck; do
   summary "$tmp/src" "any(.findings[]; .tools | index(\"$t\"))" "$t contributes findings"
 done

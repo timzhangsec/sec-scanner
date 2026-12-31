@@ -10,6 +10,7 @@ SCANNERS=(gitleaks trivy grype osv govulncheck)
 OSV_PURL_TYPES='["golang","pypi","npm","maven","cargo","gem","composer","nuget"]'
 
 die() { echo "secscan: $*" >&2; exit 2; }
+progress() { echo "secscan: $*" >&2; }
 
 usage() {
   cat <<'EOF'
@@ -103,6 +104,7 @@ db_present() {
 
 # Prints the names of databases older than the limit. Fails if metadata is unusable.
 stale_databases() {
+  [[ -s $DB/metadata.json ]] || return 1 # jq succeeds on an empty file
   jq -r --argjson days "${SECSCAN_DB_MAX_AGE_DAYS:-5}" '
     if length == 0 then error("empty") else . end
     | to_entries[] | select((now - (.value | fromdateiso8601)) > $days * 86400) | .key
@@ -292,7 +294,14 @@ cmd_scan() {
   WORK=$(mktemp -d)
   trap 'rm -rf "$WORK"' EXIT
   SBOM=$OUT/sbom.cdx.json
-  [[ $KIND == dir ]] || extract_layers
+  # From $WORK, so no tool reads a config file from the target.
+  local versions
+  versions=$(cd "$WORK" && cmd_version)
+  echo "$versions" >&2
+  if [[ $KIND != dir ]]; then
+    progress "extracting image layers"
+    extract_layers
+  fi
 
   # Freshness (NFR-FRESH-02).
   local stale="" metadata_ok=1
@@ -309,14 +318,17 @@ cmd_scan() {
   done
 
   if [[ ${status[gitleaks]} == PENDING ]]; then
+    progress "running gitleaks"
     if run_gitleaks; then status[gitleaks]=OK; else status[gitleaks]=NOT_SCANNED; fi
   fi
 
   local sbom_ok=1
+  progress "generating SBOM"
   syft scan "$(syft_source)" -o "cyclonedx-json=$SBOM" -q && [[ -s $SBOM ]] || sbom_ok=0
   for s in trivy grype osv; do
     [[ ${status[$s]} == PENDING ]] || continue
     status[$s]=NOT_SCANNED
+    progress "running $s"
     if ((sbom_ok && metadata_ok)) && db_present "$s" && "run_$s"; then status[$s]=OK; fi
   done
   # With nothing to look up, "OK" would read as "checked and clean".
@@ -327,7 +339,7 @@ cmd_scan() {
       status[govulncheck]=NOT_SCANNED
     elif [[ -z $GO_TARGETS ]]; then
       status[govulncheck]=N/A
-    elif ((metadata_ok)) && db_present govulncheck && run_govulncheck; then
+    elif ((metadata_ok)) && db_present govulncheck && { progress "running govulncheck"; run_govulncheck; }; then
       status[govulncheck]=OK
     else
       status[govulncheck]=NOT_SCANNED
@@ -364,14 +376,23 @@ report() {
   ((metadata_bad)) && code=2
   [[ " ${status[*]} " == *" NOT_SCANNED "* ]] && code=2
 
+  local tools databases
+  tools=$(sed '/^databases:/,$d' <<<"$versions" |
+    jq -Rn '[inputs | capture("^(?<key>[^:]+): +(?<value>.*)$")] | from_entries')
+  databases=$(jq -ce objects "$DB/metadata.json" 2>/dev/null) || databases='{}'
+
   jq -n --arg target "$ROOT" --argjson scanners "$statuses" --argjson secrets "$secrets" \
+    --argjson tools "$tools" --argjson databases "$databases" \
     --argjson findings "$findings" --argjson uncovered "$uncovered" --argjson ignores "$ignores" \
     --arg stale "$stale" --argjson code "$code" '{
-      target: $target, exit_code: $code, scanners: $scanners, secrets: $secrets,
+      target: $target, exit_code: $code, tools: $tools, databases: $databases,
+      scanners: $scanners, secrets: $secrets,
       counts: (reduce $findings[] as $f ({CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0,UNKNOWN:0}; .[$f.severity] += 1)),
       stale_databases: ($stale | split("\n") | map(select(. != ""))),
       ignore_files: $ignores, not_covered_by_osv: $uncovered, findings: $findings}' >"$OUT/summary.json"
 
+  # The terminal already showed the versions; the saved report needs its own copy.
+  echo "$versions" >"$OUT/summary.txt"
   jq -r '
     "secscan summary: \(.target)",
     (.scanners | to_entries[] | "  \(.key): \(.value)"),
@@ -382,7 +403,7 @@ report() {
     (if .ignore_files != [] then "  ignore files applied: \(.ignore_files | join(" "))" else empty end),
     (if .not_covered_by_osv != [] then "  not covered by OSV: \(.not_covered_by_osv | join(" "))" else empty end),
     "  exit code: \(.exit_code)"
-  ' "$OUT/summary.json" | tee "$OUT/summary.txt"
+  ' "$OUT/summary.json" | tee -a "$OUT/summary.txt"
   exit "$code"
 }
 
@@ -399,7 +420,11 @@ cmd_sbom() {
 
 cmd_version() {
   # Captured first: piping into `grep -m1` can SIGPIPE the tool under pipefail.
-  line() { local out; out=$("$@" 2>/dev/null) && grep -m1 -iE 'version|^v?[0-9]|scanner:' <<<"$out" || echo unavailable; }
+  line() {
+    local out
+    out=$("$@" 2>/dev/null) && out=$(grep -m1 -iE 'version|^v?[0-9]|scanner:' <<<"$out") &&
+      grep -oE 'v?[0-9]+\.[0-9]+[^[:space:]]*' <<<"$out" || echo unavailable
+  }
   echo "trivy:       $(line trivy --version)"
   echo "grype:       $(line grype version)"
   echo "syft:        $(line syft version)"

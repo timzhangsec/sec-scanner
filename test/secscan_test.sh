@@ -13,6 +13,9 @@ cat >"$tmp/bin/stub" <<'EOF'
 #!/usr/bin/env bash
 name=$(basename "$0")
 echo "$name|$PWD|$*" >>"$STUB/calls"
+if [[ $name != go && ($1 == version || $1 == --version || $* == *' -version') ]]; then
+  echo "version 9.9.9-$name"; exit 0
+fi
 rc=$(cat "$STUB/$name.rc" 2>/dev/null || echo 0)
 body() { cat "$STUB/$1.json" 2>/dev/null || echo "$2"; }
 value_after() { local f=$1; shift; while (($#)); do [[ $1 == "$f" ]] && { echo "$2"; return; }; shift; done; }
@@ -91,6 +94,24 @@ if grep -q '^gitleaks|.*|git ' "$STUB/calls"; then bad "no git scan without .git
 reset; mkdir "$tmp/target/.git"
 scan 0 "git directory exits 0"
 called 'gitleaks\|.*\|git .*--redact' "gitleaks git runs when .git exists"
+
+# ---- versions and progress ----
+reset
+scan 0 "scan with version report"
+logged '^trivy: +9\.9\.9-trivy$' "tool versions are printed"
+logged '^  grype: [0-9]{4}-' "database times are printed"
+if awk '/9\.9\.9-trivy/{v=NR} /running gitleaks/{g=NR} END{exit !(v && g && v<g)}' "$tmp/log"; then ok "versions come before scanning"; else bad "versions come before scanning"; fi
+logged 'secscan: running trivy' "progress names each scanner"
+summary '.tools.trivy == "9.9.9-trivy" and (.tools | length) == 6 and .databases.grype != null' "summary.json records versions and database times"
+if grep -q '9\.9\.9-trivy' "$tmp/out/summary.txt" && grep -q '^  grype: ' "$tmp/out/summary.txt"; then ok "summary.txt records them"; else bad "summary.txt records them"; fi
+
+reset
+scan 0 "skipped scanner run" --skip osv
+if grep -q 'running osv' "$tmp/log"; then bad "no progress line for a skipped scanner"; else ok "no progress line for a skipped scanner"; fi
+
+reset; : >"$tmp/db/metadata.json"
+scan 2 "empty metadata exits 2"
+summary '.databases == {}' "report is still written without database times"
 
 # ---- thresholds ----
 reset; secret
