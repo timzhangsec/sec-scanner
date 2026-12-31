@@ -19,7 +19,7 @@ value_after() { local f=$1; shift; while (($#)); do [[ $1 == "$f" ]] && { echo "
 case $name in
   syft)
     out=$(printf '%s\n' "$@" | sed -n 's/^cyclonedx-json=//p')
-    body syft '{"components":[]}' >"$out" ;;
+    body syft '{"components":[{"purl":"pkg:npm/lodash@4.17.15"}]}' >"$out" ;;
   trivy) body trivy '{"Results":[]}' >"$(value_after --output "$@")" ;;
   grype) body grype '{"matches":[]}' >"$(value_after --file "$@")" ;;
   osv-scanner)
@@ -201,6 +201,10 @@ scan 0 "uncovered ecosystem is not an error"
 summary '.not_covered_by_osv == ["apk"]' "ecosystems without an OSV database are listed"
 if grep -q 'pkg:npm/lodash' "$STUB/osv.input"; then ok "covered packages still reach osv"; else bad "covered packages still reach osv"; fi
 if grep -q 'pkg:apk/' "$tmp/out/sbom.cdx.json"; then ok "saved SBOM keeps every package"; else bad "saved SBOM keeps every package"; fi
+
+reset; echo '{"components":[{"purl":"pkg:apk/alpine/musl@1"}]}' >"$STUB/syft.json"; echo 128 >"$STUB/osv-scanner.rc"
+scan 0 "OS packages only is not an error"
+summary '.scanners.osv == "N/A" and .scanners.trivy == "OK"' "osv is N/A when it has nothing to look up"
 
 run 0 "sbom writes the default file" sbom "$tmp/target"
 [[ -f $tmp/cwd/sbom.cdx.json ]] && ok "default name is sbom.cdx.json" || bad "default name is sbom.cdx.json"

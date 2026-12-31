@@ -154,6 +154,7 @@ mkdir "$tmp/os"
 if echo 'FROM alpine:3.20' | docker build -q ${PLATFORM:+--platform "$PLATFORM"} -t sec-scanner-os-fixture - >"$tmp/log" 2>&1 &&
   docker save -o "$tmp/os/os.tar" sec-scanner-os-fixture >>"$tmp/log" 2>&1; then
   expect_exit 0 "OS packages without an OSV database are not an error" all "$tmp/os" secscan scan os.tar
+  summary "$tmp/os" '.scanners.osv == "N/A"' "osv is N/A for an OS-only image"
 else
   bad "build OS fixture"
 fi

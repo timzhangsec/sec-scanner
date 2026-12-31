@@ -140,7 +140,7 @@ For image archives:
 
 - **FR-IMG-01**: Secret scanning covers the extracted content of every layer, so a secret deleted in a later layer is still found.
 - **FR-IMG-02**: `govulncheck -mode binary` runs on each Go binary found in the image.
-- **FR-IMG-03**: OS packages are covered by Trivy and Grype only. Ecosystems without a bundled OSV database are listed in the summary as not covered by OSV; this alone is not an error.
+- **FR-IMG-03**: OS packages are covered by Trivy and Grype only. Ecosystems without a bundled OSV database are listed in the summary as not covered by OSV; this alone is not an error. When no package is left for OSV-Scanner to look up, `osv` is marked `N/A`.
 
 ### 4.3 Results and Exit Codes
 

@@ -96,7 +96,8 @@ docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/src" \
 ```
 
 OCI archives work the same way. Every layer is checked for secrets, including files a later layer
-deleted. OS packages are covered by Trivy and Grype only, not OSV-Scanner.
+deleted. OS packages are covered by Trivy and Grype only, not OSV-Scanner. If a target has nothing
+else, `osv` is reported as `N/A`.
 
 ### Go projects
 

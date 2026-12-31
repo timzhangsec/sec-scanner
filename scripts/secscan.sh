@@ -319,6 +319,8 @@ cmd_scan() {
     status[$s]=NOT_SCANNED
     if ((sbom_ok && metadata_ok)) && db_present "$s" && "run_$s"; then status[$s]=OK; fi
   done
+  # With nothing to look up, "OK" would read as "checked and clean".
+  [[ ${status[osv]} == OK ]] && jq -e '.components == []' "$WORK/sbom.cdx.json" >/dev/null && status[osv]=N/A
 
   if [[ ${status[govulncheck]} == PENDING ]]; then
     if ! GO_TARGETS=$(go_targets); then
