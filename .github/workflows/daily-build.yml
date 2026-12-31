@@ -117,6 +117,17 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Promote the tested digests and sign them
         run: |
+          # GHCR can answer 404, or an old digest, for a tag it has just accepted.
+          retry() {
+            local i
+            for i in 1 2 3 4 5 6 7 8; do
+              "$@" && return 0
+              echo "attempt $i failed: $*" >&2
+              sleep $((i * 5))
+            done
+            return 1
+          }
+          tag_is() { [[ $(docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}') == "$2" ]]; }
           date=$(date -u +%Y-%m-%d)
           repos=("$IMAGE")
           if [[ -n $DOCKERHUB_USERNAME ]]; then repos+=("docker.io/$DOCKERHUB_USERNAME/sec-scanner"); fi
@@ -126,11 +137,11 @@ jobs:
             for repo in "${repos[@]}"; do
               args=()
               for tag in "${tags[@]}"; do args+=(-t "$repo:$tag"); done
-              docker buildx imagetools create "${args[@]}" "$IMAGE@$digest"
+              retry docker buildx imagetools create "${args[@]}" "$IMAGE@$digest"
               # FR-CI-04: the published digest must be the tested one.
-              published=$(docker buildx imagetools inspect "$repo:${tags[0]}" --format '{{.Manifest.Digest}}')
-              [[ $published == "$digest" ]] || { echo "::error::$repo:${tags[0]} is $published, tested $digest"; exit 1; }
-              cosign sign --yes "$repo@$digest"
+              retry tag_is "$repo:${tags[0]}" "$digest" ||
+                { echo "::error::$repo:${tags[0]} does not resolve to the tested $digest"; exit 1; }
+              retry cosign sign --yes "$repo@$digest"
             done
           done
       - name: Update README and last good versions
