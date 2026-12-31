@@ -39,7 +39,24 @@ Dated tags (`:YYYY-MM-DD`, `:trivy-YYYY-MM-DD`, ...) keep a specific day.
 ## Versions
 
 <!-- VERSION_TABLE_START -->
-_Filled in by the daily build._
+| Component | Version | Source image digest |
+|---|---|---|
+| Trivy | 0.77.0 | `sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` |
+| Grype | 0.124.0 | `sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77` |
+| Syft | 1.58.0 | `sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03` |
+| OSV-Scanner | 2.8.1 | - |
+| Gitleaks | 8.30.1 | `sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` |
+| govulncheck | 1.11.0 | - |
+| Go | 1.27.5 | `sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa` |
+| Alpine | 3.25.1 | `sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e` |
+
+| Database | Built or downloaded (UTC) |
+|---|---|
+| govulncheck | 2026-12-31T16:33:46Z |
+| grype | 2026-12-31T06:20:45Z |
+| osv | 2026-12-31T16:33:48Z |
+| trivy-java | 2026-12-31T01:04:18Z |
+| trivy | 2026-12-31T07:08:14Z |
 <!-- VERSION_TABLE_END -->
 
 ## `secscan`
