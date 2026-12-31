@@ -37,6 +37,7 @@ Build an open-source, daily-updated, air-gapped DevSecOps security scanner Docke
 sec-scanner/
 ├── Dockerfile                    # Multi-stage Dockerfile supporting 5 build targets
 ├── docker-bake.hcl               # Buildx bake config; receives resolved versions and digests
+├── Makefile                      # Local build and test shortcuts
 ├── versions.env                  # Last versions that built and passed the tests
 ├── scripts/
 │   ├── secscan.sh                # Unified CLI wrapper installed as /usr/local/bin/secscan

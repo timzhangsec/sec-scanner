@@ -156,12 +156,15 @@ images are stored first. With Docker's containerd image store that is `/var/lib/
 Docker's data directory.
 
 ```bash
-scripts/resolve-versions.sh > versions.env   # optional; a tested versions.env is committed
-set -a; . ./versions.env; set +a
-PLATFORMS=linux/amd64 docker buildx bake --load
-test/secscan_test.sh && test/resolve_versions_test.sh
-test/smoke.sh
+make build              # all five images for this machine
+make build TARGET=osv   # or just one
+make test               # unit tests, no images needed
+make smoke              # offline test of the built images (needs all five)
 ```
+
+`make build` uses the tested versions in `versions.env`; to try newer ones first, run
+`scripts/resolve-versions.sh > versions.env`. Databases are downloaded once per day and then
+cached; pass `DB_SNAPSHOT=<any new value>` to download them again.
 
 The daily build selects the newest tool and base image releases that are at least 3 days old,
 tests them on both architectures with no network, and falls back to the last good versions if
