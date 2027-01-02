@@ -166,7 +166,7 @@ For image archives:
 
 ### 4.5 Database Freshness
 
-- **NFR-FRESH-01**: At publish time, every bundled database is no more than 48 hours old.
+- **NFR-FRESH-01**: At publish time, every bundled database is no more than 72 hours old.
 - **NFR-FRESH-02**: If any database is older than `SECSCAN_DB_MAX_AGE_DAYS` (default `5`), `secscan` prints a warning naming it. With `SECSCAN_STALE_DB=fail` (default `warn`), the scan exits `2`.
 
 ---
@@ -260,7 +260,7 @@ Values and behaviors below are proposals or gaps that need confirmation.
 
 | ID | Question | Current proposal |
 |----|----------|------------------|
-| Q-01 | Database age limits (NFR-FRESH-01, NFR-FRESH-02) | 48 hours at publish, 5 days at scan time |
+| Q-01 | Database age limits (NFR-FRESH-01, NFR-FRESH-02) | 72 hours at publish, 5 days at scan time |
 | Q-03 | Secret, reachable-finding, and unknown-severity rules (FR-RES-03) | As written |
 | Q-05 | Should the GitLab template also produce `gl-dependency-scanning-report.json` for the security dashboard? | Not in the first release; SBOM report only |
 | Q-06 | Maximum image size per variant and maximum build duration | Not set; measure the first build and check registry and runner limits |

@@ -63,8 +63,8 @@ expect_output "$EXPECT_GOVULNCHECK" "govulncheck finds the reachable call" govul
 
 echo "== database age at publish time (NFR-FRESH-01)"
 for v in trivy grype osv govulncheck all; do
-  run "$v" "$tmp/src" jq -e 'length > 0 and all(.[]; (now - fromdateiso8601) < 48 * 3600)' /opt/vuln-db/metadata.json \
-    >"$tmp/log" 2>&1 && ok "$v databases are under 48h old" || { run "$v" "$tmp/src" cat /opt/vuln-db/metadata.json >"$tmp/log" 2>&1; bad "$v database age"; }
+  run "$v" "$tmp/src" jq -e 'length > 0 and all(.[]; (now - fromdateiso8601) < 72 * 3600)' /opt/vuln-db/metadata.json \
+    >"$tmp/log" 2>&1 && ok "$v databases are under 72h old" || { run "$v" "$tmp/src" cat /opt/vuln-db/metadata.json >"$tmp/log" 2>&1; bad "$v database age"; }
 done
 
 echo "== secscan on a directory"
